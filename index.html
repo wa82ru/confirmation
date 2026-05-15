@@ -1,0 +1,602 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>保険募集 面談終了確認システム</title>
+<style>
+:root{
+    --main:#003b7a;
+    --main2:#0b5aaa;
+    --sub:#f4f7fb;
+    --border:#d8dee8;
+    --text:#222;
+    --muted:#667085;
+    --warn:#fff8e6;
+    --warn-border:#efd58c;
+    --ok:#ecfdf3;
+    --ok-border:#a7f3d0;
+}
+*{box-sizing:border-box;}
+body{
+    margin:0;
+    font-family:-apple-system,BlinkMacSystemFont,"Helvetica Neue","Hiragino Sans","Yu Gothic",Meiryo,sans-serif;
+    background:#edf1f5;
+    color:var(--text);
+}
+
+body.signature-lock{
+    position:fixed;
+    overflow:hidden;
+    width:100%;
+}
+
+.container{
+    max-width:980px;
+    margin:24px auto;
+    background:#fff;
+    border-radius:20px;
+    box-shadow:0 10px 30px rgba(0,0,0,.08);
+    overflow:hidden;
+}
+.header{
+    background:linear-gradient(135deg,var(--main),var(--main2));
+    color:#fff;
+    padding:30px;
+}
+.header h1{margin:0;font-size:31px;letter-spacing:.04em;}
+.header p{margin:10px 0 0;opacity:.92;font-size:16px;}
+.section{padding:26px 30px;border-bottom:1px solid #e8edf3;}
+h2{margin:0 0 18px;font-size:24px;}
+h3{margin:20px 0 10px;font-size:18px;}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:18px;}
+.card{background:var(--sub);border:1px solid var(--border);padding:18px;border-radius:16px;}
+.label{font-size:13px;color:var(--muted);margin-bottom:6px;}
+.value{font-size:21px;font-weight:700;line-height:1.45;}
+.notice{background:var(--warn);border:1px solid var(--warn-border);color:#5a4100;padding:16px;border-radius:14px;line-height:1.75;font-size:16px;}
+.flow{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:16px;}
+.flow div{background:#f8fafc;border:1px solid var(--border);border-radius:14px;padding:12px;text-align:center;font-weight:700;color:#344054;}
+.check-area{background:#f8fafc;border:1px solid var(--border);padding:20px;border-radius:16px;}
+.check-item{margin:0 0 18px;font-size:19px;line-height:1.55;}
+.check-item:last-child{margin-bottom:0;}
+input[type="checkbox"]{transform:scale(1.45);margin-right:12px;vertical-align:middle;}
+input[type="text"], select, textarea{
+    width:100%;
+    padding:16px;
+    border:1px solid #c9d1dd;
+    border-radius:14px;
+    font-size:20px;
+    background:#fff;
+}
+textarea{min-height:92px;resize:vertical;line-height:1.6;}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px;}
+.signature-wrap{
+    border:2px dashed #98a2b3;
+    border-radius:16px;
+    background:#fff;
+    padding:10px;
+    position:relative;
+    touch-action:none;
+    -webkit-user-select:none;
+    user-select:none;
+    -webkit-touch-callout:none;
+    overscroll-behavior:contain;
+}
+.signature-pad{
+    width:100%;
+    height:250px;
+    display:block;
+    touch-action:none;
+    background:#fff;
+    border-radius:10px;
+    -webkit-user-select:none;
+    user-select:none;
+    -webkit-touch-callout:none;
+    cursor:crosshair;
+    position:relative;
+    overflow:hidden;
+}
+.signature-pad svg{
+    width:100%;
+    height:100%;
+    display:block;
+    touch-action:none;
+}
+.sign-guide{position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);text-align:center;color:#98a2b3;pointer-events:none;font-size:22px;}
+.btn-row{display:flex;gap:12px;flex-wrap:wrap;margin-top:18px;}
+button{border:none;border-radius:14px;padding:15px 20px;font-size:18px;cursor:pointer;font-weight:700;}
+.primary{background:var(--main);color:#fff;}
+.secondary{background:#e5e7eb;color:#111827;}
+.danger{background:#fee2e2;color:#991b1b;}
+.green{background:#0f766e;color:#fff;}
+.result{display:none;margin-top:20px;padding:18px;background:var(--ok);border:1px solid var(--ok-border);border-radius:14px;line-height:1.8;}
+.small-note{font-size:13px;color:var(--muted);line-height:1.6;margin-top:10px;}
+.history-table{width:100%;border-collapse:collapse;font-size:14px;}
+.history-table th,.history-table td{border-bottom:1px solid #e5e7eb;padding:10px;text-align:left;vertical-align:middle;}
+.history-table th{background:#f8fafc;}
+.history-sign{width:120px;height:44px;object-fit:contain;border:1px solid #e5e7eb;background:#fff;}
+.footer{text-align:center;color:var(--muted);padding:22px;font-size:13px;}
+.print-card{display:none;}
+.print-only{display:none;}
+
+@media(max-width:720px){
+    .container{margin:0;border-radius:0;}
+    .grid,.form-grid,.flow{grid-template-columns:1fr;}
+    .section{padding:22px;}
+    .header h1{font-size:25px;}
+    .check-item{font-size:18px;}
+}
+
+@media print{
+    body{background:#fff;}
+    .container{box-shadow:none;margin:0;border-radius:0;}
+    .no-print{display:none !important;}
+    .print-card,.print-only{display:block;}
+    .history-section{display:none;}
+    .section{padding:18px 22px;}
+    .header{padding:20px 22px;}
+    .header h1{font-size:24px;}
+    h2{font-size:20px;margin-bottom:12px;}
+    .card{padding:12px;}
+    .value{font-size:17px;}
+    .check-item{font-size:15px;margin-bottom:8px;}
+    .signature-pad{height:180px;}
+}
+</style>
+</head>
+<body>
+
+<div class="container">
+
+    <div class="header">
+        <h1>保険募集 面談終了確認システム</h1>
+        <p>専属代理店説明・意向確認・手書きサイン・端末内履歴保存・PDF保存</p>
+    </div>
+
+    <div id="pdfArea">
+
+        <div class="section">
+            <h2>面談終了時の流れ</h2>
+            <div class="flow no-print">
+                <div>1. 説明内容確認</div>
+                <div>2. お客様チェック</div>
+                <div>3. 手書きサイン</div>
+                <div>4. 履歴保存・PDF保存</div>
+            </div>
+            <div class="notice" style="margin-top:16px;">
+                本画面は、保険募集に関する面談終了時に、お客様へ説明済み事項を確認いただき、手書きサインを取得するための確認記録です。<br>
+                当代理店は東京海上日動火災保険株式会社の専属代理店であり、東京海上日動の商品をご案内しております。他の保険会社商品との比較推奨は行っておりません。
+            </div>
+        </div>
+
+        <div class="section">
+            <h2>募集人・代理店情報</h2>
+            <div class="grid">
+                <div class="card">
+                    <div class="label">代理店名</div>
+                    <div class="value">有限会社 ワン・デイ・ワン</div>
+                </div>
+                <div class="card">
+                    <div class="label">募集人名</div>
+                    <div class="value">山元 亘</div>
+                </div>
+                <div class="card">
+                    <div class="label">取扱保険会社</div>
+                    <div class="value">東京海上日動火災保険株式会社</div>
+                </div>
+                <div class="card">
+                    <div class="label">所属形態</div>
+                    <div class="value">専属代理店</div>
+                </div>
+                <div class="card">
+                    <div class="label">住所</div>
+                    <div class="value" style="font-size:18px;">鹿児島市鴨池1-54-3</div>
+                </div>
+                <div class="card">
+                    <div class="label">連絡先</div>
+                    <div class="value" style="font-size:18px;">090-5722-6667<br>wa82ru@gmail.com</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="section">
+            <h2>面談・契約区分</h2>
+            <div class="form-grid">
+                <div>
+                    <div class="label">お客様苗字</div>
+                    <input type="text" id="customerName" placeholder="例：山田">
+                </div>
+                <div>
+                    <div class="label">面談方法</div>
+                    <select id="meetingType">
+                        <option value="対面">対面</option>
+                        <option value="電話">電話</option>
+                        <option value="オンライン">オンライン</option>
+                    </select>
+                </div>
+                <div>
+                    <div class="label">保険種目</div>
+                    <select id="insuranceType">
+                        <option value="自動車保険">自動車保険</option>
+                        <option value="火災保険">火災保険</option>
+                        <option value="傷害保険">傷害保険</option>
+                        <option value="超保険">超保険</option>
+                        <option value="その他">その他</option>
+                    </select>
+                </div>
+                <div>
+                    <div class="label">手続区分</div>
+                    <select id="procedureType">
+                        <option value="新規">新規</option>
+                        <option value="更新">更新</option>
+                        <option value="変更">変更</option>
+                        <option value="相談・見積">相談・見積</option>
+                    </select>
+                </div>
+            </div>
+            <h3>面談メモ</h3>
+            <textarea id="memo" placeholder="例：補償内容、保険料、特約、既契約との重複有無などを説明。お客様の意向確認済み。"></textarea>
+            <p class="small-note no-print">※個人情報を過度に入力しない運用を推奨します。苗字・確認日時・説明履歴・サインを中心に保存します。</p>
+        </div>
+
+        <div class="section">
+            <h2>お客様確認事項</h2>
+            <div class="check-area">
+                <div class="check-item">
+                    <label><input type="checkbox" id="c1">担当募集人および所属代理店の説明を受けました</label>
+                </div>
+                <div class="check-item">
+                    <label><input type="checkbox" id="c2">当代理店が東京海上日動火災保険株式会社の専属代理店である旨の説明を受けました</label>
+                </div>
+                <div class="check-item">
+                    <label><input type="checkbox" id="c3">当代理店では東京海上日動の商品をご案内し、他の保険会社商品との比較推奨は行っていない旨の説明を受けました</label>
+                </div>
+                <div class="check-item">
+                    <label><input type="checkbox" id="c4">保険募集および契約管理等に関する個人情報の利用目的について説明を受けました</label>
+                </div>
+                <div class="check-item">
+                    <label><input type="checkbox" id="c5">補償内容・保険料・主な特約・重要事項について説明を受けました</label>
+                </div>
+                <div class="check-item">
+                    <label><input type="checkbox" id="c6">自身の意向に沿った提案内容であることを確認しました</label>
+                </div>
+                <div class="check-item">
+                    <label><input type="checkbox" id="c7">不明点がある場合は質問できること、および今後の連絡先について確認しました</label>
+                </div>
+                <div class="check-item">
+                    <label><input type="checkbox" id="c8">高齢者等、追加説明が必要な場合には理解状況の確認を受けました</label>
+                </div>
+            </div>
+        </div>
+
+        <div class="section">
+            <h2>手書きサイン</h2>
+            <div class="signature-wrap">
+                <div id="signaturePad" class="signature-pad" aria-label="手書きサイン欄"><svg id="signatureSvg" xmlns="http://www.w3.org/2000/svg"></svg></div>
+                <div id="signGuide" class="sign-guide">この枠内にサインしてください</div>
+            </div>
+
+            <div class="btn-row no-print">
+                <button class="secondary" onclick="clearSignature()">サイン消去</button>
+                <button class="primary" onclick="saveRecord()">面談終了・履歴保存</button>
+                <button class="green" onclick="saveAndPrint()">面談終了・PDF保存/印刷</button>
+            </div>
+            <p class="small-note no-print">iPadでは「PDF保存/印刷」後、共有・プリント画面から「ファイルに保存」等を選択してください。</p>
+
+            <div id="result" class="result"></div>
+
+            <div id="printSummary" class="print-card">
+                <hr>
+                <h2>面談終了確認記録</h2>
+                <p><strong>確認日時：</strong><span id="printDate"></span></p>
+                <p><strong>お客様：</strong><span id="printName"></span> 様</p>
+                <p><strong>面談方法：</strong><span id="printMeeting"></span></p>
+                <p><strong>保険種目：</strong><span id="printInsurance"></span></p>
+                <p><strong>手続区分：</strong><span id="printProcedure"></span></p>
+                <p><strong>確認事項：</strong>上記8項目確認済み</p>
+                <p><strong>面談メモ：</strong><span id="printMemo"></span></p>
+                <p><strong>手書きサイン：</strong></p>
+                <img id="printSign" style="width:320px;height:120px;object-fit:contain;border:1px solid #ddd;">
+                <p class="small-note">本記録は、面談終了時点におけるお客様確認・サイン取得記録です。</p>
+            </div>
+        </div>
+
+    </div>
+
+    <div class="section history-section no-print">
+        <h2>保存履歴</h2>
+        <div class="btn-row" style="margin-top:0;margin-bottom:15px;">
+            <button class="secondary" onclick="renderHistory()">履歴を更新</button>
+            <button class="danger" onclick="clearHistory()">履歴を全削除</button>
+        </div>
+        <div id="history"></div>
+    </div>
+
+    <div class="footer">
+        保存先：この端末のブラウザ内ストレージ。クラウド送信は行いません。<br>
+        注意：ブラウザ履歴削除・端末故障・アプリ削除等により保存履歴が失われる場合があります。正式保管はPDF保存を推奨します。
+    </div>
+
+</div>
+
+<script>
+const pad = document.getElementById('signaturePad');
+const svg = document.getElementById('signatureSvg');
+const guide = document.getElementById('signGuide');
+let drawing = false;
+let signed = false;
+let currentPath = null;
+let lockedScrollY = 0;
+
+const checkTexts = [
+    '担当募集人および所属代理店の説明を受けました',
+    '当代理店が東京海上日動火災保険株式会社の専属代理店である旨の説明を受けました',
+    '当代理店では東京海上日動の商品をご案内し、他の保険会社商品との比較推奨は行っていない旨の説明を受けました',
+    '保険募集および契約管理等に関する個人情報の利用目的について説明を受けました',
+    '補償内容・保険料・主な特約・重要事項について説明を受けました',
+    '自身の意向に沿った提案内容であることを確認しました',
+    '不明点がある場合は質問できること、および今後の連絡先について確認しました',
+    '高齢者等、追加説明が必要な場合には理解状況の確認を受けました'
+];
+
+function updateSvgBox(){
+    const rect = pad.getBoundingClientRect();
+    svg.setAttribute('viewBox', '0 0 ' + Math.max(1, Math.round(rect.width)) + ' ' + Math.max(1, Math.round(rect.height)));
+}
+window.addEventListener('load', () => { updateSvgBox(); renderHistory(); });
+window.addEventListener('resize', updateSvgBox);
+window.addEventListener('orientationchange', () => setTimeout(updateSvgBox, 300));
+
+function stopBrowserGesture(e){
+    if(!e) return;
+    if(e.cancelable) e.preventDefault();
+    if(e.stopPropagation) e.stopPropagation();
+}
+function lockPageForSignature(){
+    if(document.body.classList.contains('signature-lock')) return;
+    lockedScrollY = window.scrollY || window.pageYOffset || 0;
+    document.body.style.top = '-' + lockedScrollY + 'px';
+    document.body.classList.add('signature-lock');
+}
+function unlockPageForSignature(){
+    if(!document.body.classList.contains('signature-lock')) return;
+    document.body.classList.remove('signature-lock');
+    document.body.style.top = '';
+    window.scrollTo(0, lockedScrollY);
+}
+function isInsideSignature(target){
+    return target === pad || target === svg || (pad && pad.contains(target));
+}
+function getPoint(e){
+    const rect = pad.getBoundingClientRect();
+    let clientX, clientY;
+    if(e.touches && e.touches.length > 0){
+        clientX = e.touches[0].clientX;
+        clientY = e.touches[0].clientY;
+    }else if(e.changedTouches && e.changedTouches.length > 0){
+        clientX = e.changedTouches[0].clientX;
+        clientY = e.changedTouches[0].clientY;
+    }else{
+        clientX = e.clientX;
+        clientY = e.clientY;
+    }
+    return { x: Math.max(0, Math.min(rect.width, clientX - rect.left)), y: Math.max(0, Math.min(rect.height, clientY - rect.top)) };
+}
+function makePath(x,y){
+    const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    path.setAttribute('d', 'M ' + x.toFixed(1) + ' ' + y.toFixed(1));
+    path.setAttribute('fill', 'none');
+    path.setAttribute('stroke', '#111');
+    path.setAttribute('stroke-width', '3');
+    path.setAttribute('stroke-linecap', 'round');
+    path.setAttribute('stroke-linejoin', 'round');
+    svg.appendChild(path);
+    return path;
+}
+function beginSignature(e){
+    stopBrowserGesture(e);
+    updateSvgBox();
+    lockPageForSignature();
+    const p = getPoint(e);
+    drawing = true;
+    signed = true;
+    guide.style.display = 'none';
+    currentPath = makePath(p.x, p.y);
+    if(pad.setPointerCapture && e.pointerId !== undefined){
+        try{ pad.setPointerCapture(e.pointerId); }catch(err){}
+    }
+}
+function moveSignature(e){
+    if(!drawing || !currentPath) return;
+    stopBrowserGesture(e);
+    const p = getPoint(e);
+    currentPath.setAttribute('d', currentPath.getAttribute('d') + ' L ' + p.x.toFixed(1) + ' ' + p.y.toFixed(1));
+}
+function endSignature(e){
+    if(e) stopBrowserGesture(e);
+    if(pad.releasePointerCapture && e && e.pointerId !== undefined){
+        try{ pad.releasePointerCapture(e.pointerId); }catch(err){}
+    }
+    drawing = false;
+    currentPath = null;
+    unlockPageForSignature();
+}
+
+// iPad Safariで最も安定しやすいように、サイン欄には touch / pointer / mouse を併用する。
+['touchstart'].forEach(type => pad.addEventListener(type, beginSignature, {passive:false}));
+['touchmove'].forEach(type => pad.addEventListener(type, moveSignature, {passive:false}));
+['touchend','touchcancel'].forEach(type => pad.addEventListener(type, endSignature, {passive:false}));
+pad.addEventListener('pointerdown', beginSignature, {passive:false});
+pad.addEventListener('pointermove', moveSignature, {passive:false});
+pad.addEventListener('pointerup', endSignature, {passive:false});
+pad.addEventListener('pointercancel', endSignature, {passive:false});
+pad.addEventListener('pointerleave', endSignature, {passive:false});
+pad.addEventListener('mousedown', beginSignature, {passive:false});
+pad.addEventListener('mousemove', moveSignature, {passive:false});
+pad.addEventListener('mouseup', endSignature, {passive:false});
+pad.addEventListener('mouseleave', endSignature, {passive:false});
+
+document.addEventListener('touchmove', function(e){
+    if(drawing || isInsideSignature(e.target)) stopBrowserGesture(e);
+}, {passive:false});
+document.addEventListener('touchend', function(e){ if(drawing) endSignature(e); }, {passive:false});
+document.addEventListener('touchcancel', function(e){ if(drawing) endSignature(e); }, {passive:false});
+
+function clearSignature(){
+    while(svg.firstChild) svg.removeChild(svg.firstChild);
+    signed = false;
+    currentPath = null;
+    guide.style.display = 'block';
+}
+function getSignatureDataUrl(){
+    updateSvgBox();
+    const rect = pad.getBoundingClientRect();
+    const clone = svg.cloneNode(true);
+    clone.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
+    clone.setAttribute('width', Math.max(1, Math.round(rect.width)));
+    clone.setAttribute('height', Math.max(1, Math.round(rect.height)));
+    clone.setAttribute('viewBox', svg.getAttribute('viewBox'));
+    clone.insertAdjacentHTML('afterbegin', '<rect width="100%" height="100%" fill="white"/>');
+    const xml = new XMLSerializer().serializeToString(clone);
+    return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(xml);
+}
+function showSignatureDataUrl(dataUrl){
+    clearSignature();
+    if(!dataUrl) return;
+    const img = document.createElementNS('http://www.w3.org/2000/svg', 'image');
+    img.setAttribute('href', dataUrl);
+    img.setAttributeNS('http://www.w3.org/1999/xlink', 'href', dataUrl);
+    img.setAttribute('x', '0');
+    img.setAttribute('y', '0');
+    img.setAttribute('width', '100%');
+    img.setAttribute('height', '100%');
+    img.setAttribute('preserveAspectRatio', 'xMidYMid meet');
+    svg.appendChild(img);
+    signed = true;
+    guide.style.display = 'none';
+}
+
+function getJstLikeDatetime(){
+    const now = new Date();
+    return now.getFullYear() + '/' +
+        String(now.getMonth()+1).padStart(2,'0') + '/' +
+        String(now.getDate()).padStart(2,'0') + ' ' +
+        String(now.getHours()).padStart(2,'0') + ':' +
+        String(now.getMinutes()).padStart(2,'0') + ':' +
+        String(now.getSeconds()).padStart(2,'0');
+}
+function makeFileName(record){
+    const safeName = record.customer.replace(/[\\/:*?"<>|\s]/g,'');
+    const d = record.datetime.replace(/[/:\s]/g,'');
+    return 'insurance_meeting_' + d + '_' + safeName + '.pdf';
+}
+function validate(){
+    for(let i=1;i<=8;i++){
+        if(!document.getElementById('c'+i).checked){
+            alert('すべての確認項目にチェックしてください。未チェック項目があります。');
+            return null;
+        }
+    }
+    const name = document.getElementById('customerName').value.trim();
+    if(!name){ alert('お客様苗字を入力してください。'); return null; }
+    if(!signed){ alert('手書きサインを入力してください。'); return null; }
+    const record = {
+        id:Date.now(),
+        customer:name,
+        datetime:getJstLikeDatetime(),
+        meetingType:document.getElementById('meetingType').value,
+        insuranceType:document.getElementById('insuranceType').value,
+        procedureType:document.getElementById('procedureType').value,
+        memo:document.getElementById('memo').value.trim(),
+        checks:checkTexts,
+        signature:getSignatureDataUrl(),
+        agency:'有限会社 ワン・デイ・ワン',
+        solicitor:'山元 亘',
+        insurer:'東京海上日動火災保険株式会社',
+        agencyType:'専属代理店'
+    };
+    record.fileName = makeFileName(record);
+    return record;
+}
+function getRecords(){ return JSON.parse(localStorage.getItem('insuranceComplianceRecordsV3') || '[]'); }
+function setRecords(records){ localStorage.setItem('insuranceComplianceRecordsV3', JSON.stringify(records)); }
+function saveRecord(){
+    const record = validate();
+    if(!record) return null;
+    const records = getRecords();
+    records.unshift(record);
+    setRecords(records);
+    document.getElementById('result').style.display = 'block';
+    document.getElementById('result').innerHTML =
+        '<strong>面談終了記録を保存しました</strong><br>' +
+        'お客様：' + escapeHtml(record.customer) + ' 様<br>' +
+        '確認日時：' + escapeHtml(record.datetime) + '<br>' +
+        '保険種目：' + escapeHtml(record.insuranceType) + '／' + escapeHtml(record.procedureType) + '<br>' +
+        '推奨PDFファイル名：' + escapeHtml(record.fileName) + '<br>' +
+        '確認履歴と手書きサインをこの端末内に保存しました。';
+    renderHistory();
+    return record;
+}
+function fillPrintSummary(record){
+    document.getElementById('printDate').textContent = record.datetime;
+    document.getElementById('printName').textContent = record.customer;
+    document.getElementById('printMeeting').textContent = record.meetingType || '';
+    document.getElementById('printInsurance').textContent = record.insuranceType || '';
+    document.getElementById('printProcedure').textContent = record.procedureType || '';
+    document.getElementById('printMemo').textContent = record.memo || '特記事項なし';
+    document.getElementById('printSign').src = record.signature;
+}
+function saveAndPrint(){
+    const record = saveRecord();
+    if(!record) return;
+    fillPrintSummary(record);
+    setTimeout(() => { window.print(); }, 300);
+}
+function renderHistory(){
+    const records = getRecords();
+    const area = document.getElementById('history');
+    if(records.length === 0){ area.innerHTML = '<p style="color:#667085;">保存履歴はまだありません。</p>'; return; }
+    let html = '<table class="history-table"><thead><tr><th>日時</th><th>お客様</th><th>種目</th><th>方法</th><th>確認</th><th>サイン</th><th>操作</th></tr></thead><tbody>';
+    records.forEach(r => {
+        html += '<tr>' +
+            '<td>' + escapeHtml(r.datetime) + '</td>' +
+            '<td>' + escapeHtml(r.customer) + ' 様</td>' +
+            '<td>' + escapeHtml(r.insuranceType || '') + '<br>' + escapeHtml(r.procedureType || '') + '</td>' +
+            '<td>' + escapeHtml(r.meetingType || '') + '</td>' +
+            '<td>' + (r.checks ? r.checks.length : 8) + '項目確認済</td>' +
+            '<td><img class="history-sign" src="' + r.signature + '"></td>' +
+            '<td><button class="secondary" style="font-size:14px;padding:8px 10px;" onclick="printRecord(' + r.id + ')">PDF保存/印刷</button></td>' +
+            '</tr>';
+    });
+    html += '</tbody></table>';
+    area.innerHTML = html;
+}
+function printRecord(id){
+    const records = getRecords();
+    const r = records.find(x => x.id === id);
+    if(!r) return;
+    document.getElementById('customerName').value = r.customer;
+    document.getElementById('meetingType').value = r.meetingType || '対面';
+    document.getElementById('insuranceType').value = r.insuranceType || '自動車保険';
+    document.getElementById('procedureType').value = r.procedureType || '新規';
+    document.getElementById('memo').value = r.memo || '';
+    for(let i=1;i<=8;i++){ document.getElementById('c'+i).checked = true; }
+    fillPrintSummary(r);
+    showSignatureDataUrl(r.signature);
+    setTimeout(() => window.print(), 300);
+}
+function clearHistory(){
+    if(confirm('この端末内の保存履歴をすべて削除します。よろしいですか？')){
+        localStorage.removeItem('insuranceComplianceRecordsV3');
+        renderHistory();
+    }
+}
+function escapeHtml(str){
+    return String(str).replace(/[&<>"']/g, function(m){
+        return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'})[m];
+    });
+}
+</script>
+
+</body>
+</html>
